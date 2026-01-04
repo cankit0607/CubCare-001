@@ -3,18 +3,41 @@ import { MessageCircle, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useMessages, useSendMessage } from "@/hooks/use-cubcare";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, where } from "firebase/firestore";
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const { data: messages, isLoading } = useMessages();
-  const { mutate: sendMessage, isPending } = useSendMessage();
-  const { isAuthenticated } = useAuth();
+  const [messages, setMessages] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user, isAuthenticated } = useAuth();
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Real-time listener for Firebase messages
+  useEffect(() => {
+    if (!user?.id || !isOpen) return;
+
+    const q = query(
+      collection(db, "messages"),
+      where("userId", "==", String(user.id)),
+      orderBy("createdAt", "asc")
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const msgs = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setMessages(msgs);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user?.id, isOpen]);
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
@@ -23,11 +46,23 @@ export function ChatWidget() {
     }
   }, [messages, isOpen]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputValue.trim()) return;
-    sendMessage({ content: inputValue });
+    if (!inputValue.trim() || !user?.id) return;
+
+    const messageContent = inputValue;
     setInputValue("");
+
+    try {
+      await addDoc(collection(db, "messages"), {
+        userId: String(user.id),
+        content: messageContent,
+        sender: 'user',
+        createdAt: serverTimestamp(),
+      });
+    } catch (err) {
+      console.error("Error sending message:", err);
+    }
   };
 
   if (!isAuthenticated) return null;
@@ -97,7 +132,7 @@ export function ChatWidget() {
                 <Button 
                   type="submit" 
                   size="icon" 
-                  disabled={isPending || !inputValue.trim()}
+                  disabled={!inputValue.trim()}
                   className="rounded-full shrink-0"
                 >
                   <Send className="w-4 h-4" />
