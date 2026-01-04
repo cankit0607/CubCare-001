@@ -10,32 +10,22 @@ export interface IStorage extends IAuthStorage {
   getProduct(id: number): Promise<Product | undefined>;
   
   // Orders
-  getOrders(userId: number): Promise<Order[]>;
+  getOrders(userId: string): Promise<Order[]>;
   getOrder(id: number): Promise<OrderWithItems | undefined>;
-  createOrder(userId: number, items: { productId: number; quantity: number }[]): Promise<Order>;
+  createOrder(userId: string, items: { productId: number; quantity: number }[]): Promise<Order>;
   
   // Messages
-  getMessages(userId: number): Promise<Message[]>;
-  createMessage(userId: number, message: CreateMessageRequest): Promise<Message>;
+  getMessages(userId: string): Promise<Message[]>;
+  createMessage(userId: string, message: CreateMessageRequest): Promise<Message>;
 
   // User Profile
-  updateUserProfile(id: number, updates: UpdateUserRequest): Promise<User>;
-  getUserByAuthId(authId: string): Promise<User | undefined>;
+  updateUserProfile(id: string, updates: UpdateUserRequest): Promise<User>;
 }
 
 export class DatabaseStorage implements IStorage {
   // Re-export auth storage methods
   getUser = authStorage.getUser.bind(authStorage);
   upsertUser = authStorage.upsertUser.bind(authStorage);
-
-  // Helper to get local user ID from auth ID (sub)
-  async getUserByAuthId(authId: string): Promise<User | undefined> {
-    // This assumes the auth ID is stored in the `username` field for simplicity in this integration,
-    // or we could add an `authId` column to the users table. 
-    // For now, let's assume `username` stores the auth ID (sub).
-    const [user] = await db.select().from(users).where(eq(users.username, authId));
-    return user;
-  }
 
   // Products
   async getProducts(category?: string): Promise<Product[]> {
@@ -51,7 +41,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Orders
-  async getOrders(userId: number): Promise<Order[]> {
+  async getOrders(userId: string): Promise<Order[]> {
     return await db.select().from(orders).where(eq(orders.userId, userId));
   }
 
@@ -74,7 +64,7 @@ export class DatabaseStorage implements IStorage {
     return { ...order, items };
   }
 
-  async createOrder(userId: number, items: { productId: number; quantity: number }[]): Promise<Order> {
+  async createOrder(userId: string, items: { productId: number; quantity: number }[]): Promise<Order> {
     // Calculate total and verify stock (simplified)
     let total = 0;
     const orderItemData: any[] = [];
@@ -108,11 +98,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Messages
-  async getMessages(userId: number): Promise<Message[]> {
+  async getMessages(userId: string): Promise<Message[]> {
     return await db.select().from(messages).where(eq(messages.userId, userId));
   }
 
-  async createMessage(userId: number, message: CreateMessageRequest): Promise<Message> {
+  async createMessage(userId: string, message: CreateMessageRequest): Promise<Message> {
     const [msg] = await db.insert(messages).values({
       userId,
       content: message.content,
@@ -122,7 +112,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // User Profile
-  async updateUserProfile(id: number, updates: UpdateUserRequest): Promise<User> {
+  async updateUserProfile(id: string, updates: UpdateUserRequest): Promise<User> {
     const [user] = await db.update(users)
       .set(updates)
       .where(eq(users.id, id))

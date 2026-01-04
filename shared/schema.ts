@@ -6,14 +6,19 @@ import { relations } from "drizzle-orm";
 // === TABLE DEFINITIONS ===
 
 export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  username: text("username").notNull().unique(),
+  id: text("id").primaryKey(), // Replit Auth ID (sub)
+  email: text("email"),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
+  username: text("username").unique(),
   // Profile fields
   name: text("name"),
   gender: text("gender"), // 'male', 'female', 'other'
   address: text("address"),
   mobile: text("mobile"),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const products = pgTable("products", {
@@ -28,7 +33,7 @@ export const products = pgTable("products", {
 
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").references(() => users.id).notNull(),
+  userId: text("user_id").references(() => users.id).notNull(),
   status: text("status").notNull().default("pending"), // 'pending', 'shipped', 'delivered', 'cancelled'
   total: integer("total").notNull(), // Stored in cents
   createdAt: timestamp("created_at").defaultNow(),
@@ -44,7 +49,7 @@ export const orderItems = pgTable("order_items", {
 
 export const messages = pgTable("messages", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").references(() => users.id).notNull(),
+  userId: text("user_id").references(() => users.id).notNull(),
   content: text("content").notNull(),
   sender: text("sender").notNull(), // 'user', 'support'
   createdAt: timestamp("created_at").defaultNow(),
