@@ -1,4 +1,4 @@
-import { useRoute } from "wouter";
+import { useRoute, useLocation } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ProductCard } from "@/components/products/ProductCard";
@@ -7,8 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ChatWidget } from "@/components/support/ChatWidget";
 
 export default function CategoryPage() {
+  const [location] = useLocation();
   const [, params] = useRoute("/category/:category");
-  const category = params?.category as 'clothing' | 'accessories' | 'toys' | undefined;
+  
+  // Handle /products route (all products) or /category/:category
+  const category = location === "/products" 
+    ? undefined 
+    : (params?.category as 'clothing' | 'accessories' | 'toys' | undefined);
   
   const { data: products, isLoading, error } = useProducts(category);
 
@@ -16,6 +21,10 @@ export default function CategoryPage() {
   const title = category 
     ? category.charAt(0).toUpperCase() + category.slice(1)
     : "All Products";
+  
+  const description = category 
+    ? `Browse our exclusive collection of premium ${category}, carefully selected for your little ones.`
+    : "Browse our complete collection of premium products, carefully selected for your little ones.";
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -27,7 +36,7 @@ export default function CategoryPage() {
           <div className="mb-12 text-center max-w-2xl mx-auto">
             <h1 className="font-display text-4xl font-bold text-primary mb-4">{title}</h1>
             <p className="text-muted-foreground">
-              Browse our exclusive collection of premium {category || 'items'}, carefully selected for your little ones.
+              {description}
             </p>
           </div>
 

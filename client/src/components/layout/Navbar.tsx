@@ -1,19 +1,26 @@
 import { Link, useLocation } from "wouter";
-import { ShoppingBag, Menu, X, User as UserIcon } from "lucide-react";
+import { ShoppingBag, Menu, X, Search, User as UserIcon } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { useUserProfile } from "@/hooks/use-cubcare";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
+import { useCart } from "@/contexts/CartContext";
+import { LoginDialog } from "@/components/auth/LoginDialog";
+import { UserDropdown } from "./UserDropdown";
 
 export function Navbar() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
-  const { data: profile } = useUserProfile();
-  const { isAuthenticated, user, logout } = useAuth();
+  const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const { isAuthenticated, isAdmin } = useAuth();
+  const { getItemCount } = useCart();
+  const cartItemCount = getItemCount();
 
   const navLinks = [
     { name: "Home", href: "/" },
+    { name: "All Products", href: "/products" },
     { name: "Clothing", href: "/category/clothing" },
     { name: "Accessories", href: "/category/accessories" },
     { name: "Toys", href: "/category/toys" },
@@ -32,39 +39,89 @@ export function Navbar() {
           </div>
 
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="hidden md:flex items-center space-x-8 flex-1 justify-center">
             {navLinks.map((link) => (
               <Link 
                 key={link.name} 
                 href={link.href}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // Prevent double navigation
+                  if (location === link.href) {
+                    e.preventDefault();
+                  }
+                }}
                 className={cn(
-                  "text-sm font-medium transition-colors hover:text-primary",
-                  location === link.href ? "text-primary border-b-2 border-primary" : "text-muted-foreground"
+                  "text-sm font-medium transition-colors hover:text-primary pb-1",
+                  location === link.href || (link.href === "/products" && location?.startsWith("/category")) 
+                    ? "text-primary border-b-2 border-primary" 
+                    : "text-muted-foreground"
                 )}
               >
                 {link.name}
               </Link>
             ))}
+            
+            {/* Search Bar */}
+            <div className="relative ml-8 flex items-center">
+              <Search className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none z-10" />
+              <Input
+                type="search"
+                placeholder="Search products..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && searchQuery.trim()) {
+                    // Navigate to category page with search - for now just clear
+                    setSearchQuery("");
+                  }
+                }}
+                className="pl-10 pr-4 w-64 rounded-full bg-background border-border"
+              />
+            </div>
           </div>
 
           {/* Action Icons */}
           <div className="hidden md:flex items-center space-x-4">
             {isAuthenticated ? (
-               <Link href="/account">
-                 <Button variant="ghost" size="icon" className="rounded-full hover:bg-secondary">
-                   <UserIcon className="h-5 w-5 text-primary" />
-                 </Button>
-               </Link>
+              <>
+                {isAdmin && (
+                  <Link href="/admin/dashboard">
+                    <Button variant="outline" className="rounded-full px-4">
+                      Admin Panel
+                    </Button>
+                  </Link>
+                )}
+                <UserDropdown />
+              </>
             ) : (
-              <Button onClick={() => window.location.href = '/api/login'} variant="outline" className="rounded-full px-6">
+              <Button 
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  try {
+                    setIsLoginDialogOpen(true);
+                  } catch (error) {
+                    console.error("Error opening login dialog:", error);
+                  }
+                }} 
+                variant="outline" 
+                className="rounded-full px-6"
+              >
                 Login
               </Button>
             )}
             
-            <Button variant="ghost" size="icon" className="rounded-full hover:bg-secondary relative">
-              <ShoppingBag className="h-5 w-5 text-primary" />
-              <span className="absolute top-1 right-1 h-2 w-2 bg-destructive rounded-full" />
-            </Button>
+            <Link href="/cart">
+              <Button variant="ghost" size="icon" className="rounded-full hover:bg-secondary relative">
+                <ShoppingBag className="h-5 w-5 text-primary" />
+                {cartItemCount > 0 && (
+                  <span className="absolute top-1 right-1 h-5 w-5 bg-destructive text-destructive-foreground text-xs font-bold rounded-full flex items-center justify-center">
+                    {cartItemCount > 99 ? "99+" : cartItemCount}
+                  </span>
+                )}
+              </Button>
+            </Link>
           </div>
 
           {/* Mobile menu button */}
@@ -101,13 +158,32 @@ export function Navbar() {
             
             <div className="pt-4 border-t border-border mt-4">
                {isAuthenticated ? (
-                  <Link href="/account" onClick={() => setIsOpen(false)}>
-                    <Button className="w-full justify-start" variant="ghost">
-                      <UserIcon className="mr-2 h-4 w-4" /> My Account
-                    </Button>
-                  </Link>
+                  <>
+                    {isAdmin && (
+                      <Link href="/admin/dashboard" onClick={() => setIsOpen(false)} className="block mb-2">
+                        <Button className="w-full justify-start" variant="ghost">
+                          <UserIcon className="mr-2 h-4 w-4" /> Admin Panel
+                        </Button>
+                      </Link>
+                    )}
+                    <div onClick={() => setIsOpen(false)}>
+                      <UserDropdown />
+                    </div>
+                  </>
                ) : (
-                 <Button onClick={() => window.location.href = '/api/login'} className="w-full">
+                 <Button 
+                   onClick={(e) => { 
+                     e.preventDefault();
+                     e.stopPropagation();
+                     try {
+                       setIsLoginDialogOpen(true); 
+                       setIsOpen(false); 
+                     } catch (error) {
+                       console.error("Error opening login dialog:", error);
+                     }
+                   }} 
+                   className="w-full"
+                 >
                    Login
                  </Button>
                )}
@@ -115,6 +191,8 @@ export function Navbar() {
           </div>
         </div>
       )}
+      
+      <LoginDialog open={isLoginDialogOpen} onOpenChange={setIsLoginDialogOpen} />
     </nav>
   );
 }

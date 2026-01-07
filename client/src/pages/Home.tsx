@@ -143,7 +143,7 @@ export default function Home() {
                 We believe that children's clothing should be as durable as it is beautiful. Our fabrics are sourced from the finest mills, ensuring softness against delicate skin while withstanding the rigors of playtime.
               </p>
               <div className="pt-4">
-                <Link href="/about">
+                <Link href="/">
                   <Button variant="outline" className="rounded-full px-8 border-primary text-primary hover:bg-primary hover:text-white transition-all">
                     Our Story
                   </Button>

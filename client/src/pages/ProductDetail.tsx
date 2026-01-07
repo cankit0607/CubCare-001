@@ -1,22 +1,46 @@
 import { useRoute, Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { useProduct, useCreateOrder } from "@/hooks/use-cubcare";
+import { useProduct } from "@/hooks/use-cubcare";
+import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/hooks/use-wishlist";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, ShoppingBag, Truck, ShieldCheck, RefreshCw } from "lucide-react";
+import { ArrowLeft, ShoppingBag, Truck, ShieldCheck, RefreshCw, Minus, Plus, Heart } from "lucide-react";
 import { ChatWidget } from "@/components/support/ChatWidget";
+import { useState } from "react";
 
 export default function ProductDetail() {
   const [, params] = useRoute("/product/:id");
   const id = parseInt(params?.id || "0");
   
   const { data: product, isLoading } = useProduct(id);
-  const { mutate: createOrder, isPending } = useCreateOrder();
+  const { addItem, updateQuantity, getItemQuantity } = useCart();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const [quantity, setQuantity] = useState(1);
+  const cartQuantity = product ? getItemQuantity(product.id) : 0;
+  const inWishlist = product ? isInWishlist(product.id) : false;
 
-  const handleBuyNow = () => {
+  const handleAddToCart = () => {
     if (product) {
-      createOrder([{ productId: product.id, quantity: 1 }]);
+      addItem(product, quantity);
+      setQuantity(1); // Reset quantity after adding
+    }
+  };
+
+  const handleWishlistToggle = () => {
+    if (product) {
+      if (inWishlist) {
+        removeFromWishlist(product.id);
+      } else {
+        addToWishlist({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          imageUrl: product.imageUrl,
+          category: product.category,
+        });
+      }
     }
   };
 
@@ -89,7 +113,7 @@ export default function ProductDetail() {
                   {product.name}
                 </h1>
                 <p className="text-3xl font-medium text-primary">
-                  ${(product.price / 100).toFixed(2)}
+                  ₹{(product.price / 100).toFixed(2)}
                 </p>
               </div>
 
@@ -97,19 +121,63 @@ export default function ProductDetail() {
                 <p>{product.description}</p>
               </div>
 
-              <div className="pt-6 border-t border-border">
-                <Button 
-                  size="lg" 
-                  className="w-full md:w-auto min-w-[200px] h-14 text-lg rounded-full"
-                  onClick={handleBuyNow}
-                  disabled={isPending}
-                >
-                  {isPending ? "Processing..." : (
-                    <>
-                      <ShoppingBag className="mr-2 h-5 w-5" /> Buy Now
-                    </>
+              <div className="pt-6 border-t border-border space-y-4">
+                {/* Quantity Selector */}
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-muted-foreground">Quantity:</span>
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-10 w-10 rounded-full"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      disabled={quantity <= 1}
+                    >
+                      <Minus className="h-4 w-4" />
+                    </Button>
+                    <span className="text-lg font-semibold w-12 text-center">{quantity}</span>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-10 w-10 rounded-full"
+                      onClick={() => setQuantity(quantity + 1)}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Add to Cart Button */}
+                <div className="flex gap-4">
+                  <Button 
+                    size="lg" 
+                    className="flex-1 h-14 text-lg rounded-full"
+                    onClick={handleAddToCart}
+                  >
+                    <ShoppingBag className="mr-2 h-5 w-5" />
+                    {cartQuantity > 0 ? `Add More (${cartQuantity} in cart)` : "Add to Cart"}
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="h-14 text-lg rounded-full"
+                    onClick={handleWishlistToggle}
+                  >
+                    <Heart className={`mr-2 h-5 w-5 ${inWishlist ? "fill-current text-red-500" : ""}`} />
+                    {inWishlist ? "In Wishlist" : "Wishlist"}
+                  </Button>
+                  {cartQuantity > 0 && (
+                    <Link href="/cart">
+                      <Button 
+                        size="lg" 
+                        variant="outline"
+                        className="h-14 text-lg rounded-full"
+                      >
+                        View Cart
+                      </Button>
+                    </Link>
                   )}
-                </Button>
+                </div>
               </div>
 
               {/* Value Props */}
