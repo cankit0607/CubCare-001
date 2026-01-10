@@ -239,7 +239,7 @@ export function useCreateOrder() {
             buyerState = defaultAddress?.state || null;
           }
         } catch (error) {
-          console.warn("Could not fetch user address for GST calculation:", error);
+          // Could not fetch user address for GST calculation (non-critical)
           // Continue with GST calculation (will use IGST if state not found)
         }
 
@@ -277,7 +277,7 @@ export function useCreateOrder() {
           createdAt: new Date().toISOString(),
         };
       } catch (error: any) {
-        console.error("Firestore order creation error:", error);
+        // Firestore order creation error - handled by error toast
         throw new Error(error.message || "Failed to create order in database");
       }
     },

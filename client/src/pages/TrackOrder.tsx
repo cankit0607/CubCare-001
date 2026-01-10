@@ -52,7 +52,7 @@ export default function TrackOrderPage() {
         }
       },
       (err) => {
-        console.error("Error listening to order updates:", err);
+        // Error listening to order updates - handled gracefully
       }
     );
 
@@ -112,7 +112,7 @@ export default function TrackOrderPage() {
       });
       setError(null);
     } catch (err: any) {
-      console.error("Error fetching order:", err);
+      // Error fetching order - handled by error state
       setError(err.message || "Failed to fetch order. Please try again.");
       setOrder(null);
     } finally {

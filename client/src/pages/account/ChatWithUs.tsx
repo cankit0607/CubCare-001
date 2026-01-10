@@ -47,9 +47,9 @@ export default function ChatWithUs() {
         },
         (error: any) => {
           if (error.code === "permission-denied") {
-            console.warn("⚠️ Firestore permission denied. Check security rules.");
+            // Firestore permission denied - check security rules
           } else {
-            console.warn("⚠️ Firebase listener error:", error.message || error);
+            // Firebase listener error - handled gracefully
           }
           setIsLoadingFirebase(false);
         }
@@ -57,7 +57,7 @@ export default function ChatWithUs() {
 
       return () => unsubscribe();
     } catch (error) {
-      console.warn("Firebase query error:", error);
+      // Firebase query error - handled gracefully
       setIsLoadingFirebase(false);
     }
   }, [user?.uid, db]);
@@ -88,7 +88,7 @@ export default function ChatWithUs() {
             createdAt: serverTimestamp(),
           });
         } catch (err) {
-          console.error("Error sending message:", err);
+          // Error sending message - handled by try/catch
         }
       }
     }
